@@ -3,6 +3,12 @@ FROM python:3.11-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
 
+# Базовый образ обновляется реже, чем выходят исправления Debian: подтягиваем security-обновления
+# системных пакетов (иначе Trivy блокирует CI на свежих CVE в libpam, zlib и др.).
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 # Явный uid 1000: на него ссылаются манифесты Kubernetes (runAsUser) и права на каталоги.
 RUN adduser --disabled-password --gecos '' --uid 1000 appuser
 WORKDIR /app
