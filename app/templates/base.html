@@ -107,12 +107,9 @@
     {% set is_admin_mode = current_user is defined and current_user and current_user.is_admin %}
     <nav aria-label="Основная навигация" class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-lg dark:border-white/10 dark:bg-[#05070d]/90">
       {% set is_student_mode = current_user is defined and current_user and current_user.role == 'student' %}
-      <div class="mx-auto grid max-w-lg gap-1 {% if is_admin_mode or is_student_mode %}grid-cols-5{% else %}grid-cols-4{% endif %}">
-        {% set nav_items = [
-          ('main.dashboard_page', 'Хаб', 'home'),
-          ('main.tasks_page', 'Квесты', 'quest'),
-          ('main.expenses_page', 'Баланс', 'wallet'),
-        ] %}
+      <div class="mx-auto grid max-w-lg gap-1 {% if is_admin_mode %}grid-cols-5{% elif is_student_mode %}grid-cols-3{% else %}grid-cols-4{% endif %}">
+        {% set nav_items = [('main.dashboard_page', 'Хаб', 'home')] %}
+        {% if not is_student_mode %}{% set nav_items = nav_items + [('main.tasks_page', 'Квесты', 'quest'), ('main.expenses_page', 'Баланс', 'wallet')] %}{% endif %}
         {% if is_admin_mode %}{% set nav_items = nav_items + [('main.admin_students_page', 'Класс', 'users')] %}{% endif %}
         {% if is_student_mode %}{% set nav_items = nav_items + [('main.learn_page', 'Учёба', 'book')] %}{% endif %}
         {% set nav_items = nav_items + [('main.profile_page', 'Профиль', 'profile')] %}

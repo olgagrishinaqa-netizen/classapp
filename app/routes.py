@@ -700,6 +700,8 @@ def delete_bell_schedule_entry_page(entry_id):
 @login_required_page
 def general_info_page():
     user, active_role = page_user()
+    if user.role == "student":
+        return redirect(url_for("main.learn_page"))
     can_manage = user.is_admin and active_role == "admin"
 
     form = GeneralInfoForm()
@@ -1274,6 +1276,8 @@ def tasks_page():
     user = current_user()
     if not user:
         return redirect(url_for("main.login_page"))
+    if user.role == "student":
+        return redirect(url_for("main.learn_page"))
 
     form = TaskForm()
     if request.method == "POST":
@@ -1333,6 +1337,8 @@ def expenses_page():
     user, active_role = page_user()
     if not user:
         return redirect(url_for("main.login_page"))
+    if user.role == "student":
+        return redirect(url_for("main.learn_page"))
 
     expense_form = ExpenseForm()
     payment_form = PaymentForm()
