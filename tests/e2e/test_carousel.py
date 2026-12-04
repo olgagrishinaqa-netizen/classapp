@@ -109,3 +109,32 @@ class TestSingleImage:
         expect(admin_page.locator(".js-carousel img")).to_have_count(1)
         expect(admin_page.get_by_label("Следующее изображение")).to_have_count(0)
         expect(admin_page.locator(".js-carousel-counter")).to_have_count(0)
+
+
+class TestLightbox:
+    def test_click_opens_fullscreen_and_esc_closes(self, carousel, admin_page):
+        lightbox = admin_page.locator("#lightbox")
+        expect(lightbox).to_be_hidden()
+        carousel.locator("img").first.click()
+        expect(lightbox).to_be_visible()
+        expect(admin_page.locator("#lightbox-counter")).to_have_text("1 / 3")
+        box = lightbox.bounding_box()
+        viewport = admin_page.viewport_size
+        assert box["width"] >= viewport["width"] - 1 and box["height"] >= viewport["height"] - 1
+        admin_page.keyboard.press("Escape")
+        expect(lightbox).to_be_hidden()
+
+    def test_opens_on_the_clicked_image_and_navigates(self, carousel, admin_page):
+        carousel.locator("img").nth(1).click()
+        expect(admin_page.locator("#lightbox-counter")).to_have_text("2 / 3")
+        admin_page.locator("#lightbox-next").click()
+        expect(admin_page.locator("#lightbox-counter")).to_have_text("3 / 3")
+        admin_page.keyboard.press("ArrowRight")
+        expect(admin_page.locator("#lightbox-counter")).to_have_text("1 / 3")
+        admin_page.keyboard.press("ArrowLeft")
+        expect(admin_page.locator("#lightbox-counter")).to_have_text("3 / 3")
+
+    def test_close_button(self, carousel, admin_page):
+        carousel.locator("img").first.click()
+        admin_page.locator("#lightbox-close").click()
+        expect(admin_page.locator("#lightbox")).to_be_hidden()

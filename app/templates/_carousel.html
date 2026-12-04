@@ -4,7 +4,7 @@
 <div class="js-carousel relative mt-3 overflow-hidden rounded-2xl bg-slate-100 dark:bg-slate-900/60" role="region" aria-label="Изображения новости">
   <div class="js-carousel-track flex snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
     {% for image in images %}
-    <div class="{{ height }} w-full shrink-0 snap-center"><img src="{{ image.url }}" alt="" loading="lazy" class="h-full w-full object-contain"></div>
+    <div class="{{ height }} w-full shrink-0 snap-center"><img src="{{ image.url }}" alt="Фото {{ loop.index }} из {{ images|length }}. Нажмите, чтобы открыть на весь экран" loading="lazy" class="js-lightbox-open h-full w-full cursor-zoom-in object-contain"></div>
     {% endfor %}
   </div>
   {% if images|length > 1 %}

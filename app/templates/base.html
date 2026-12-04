@@ -216,5 +216,69 @@
       });
     })();
   </script>
+  <dialog id="lightbox" class="m-0 border-0 bg-black/95 p-0 text-white backdrop:bg-black" style="width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none" aria-label="Просмотр изображения">
+    <div id="lightbox-stage" class="relative flex h-full w-full items-center justify-center">
+            <button type="button" id="lightbox-close" class="absolute right-3 top-3 flex h-12 w-12 items-center justify-center rounded-full bg-white/15 text-2xl text-white active:scale-95" aria-label="Закрыть">&times;</button>
+      <button type="button" id="lightbox-prev" class="absolute left-3 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-3xl text-white active:scale-95" aria-label="Предыдущее фото">‹</button>
+      <button type="button" id="lightbox-next" class="absolute right-3 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-3xl text-white active:scale-95" aria-label="Следующее фото">›</button>
+      <span id="lightbox-counter" class="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold"></span>
+    </div>
+  </dialog>
+  <script>
+    (function () {
+      var box = document.getElementById('lightbox');
+      var stage = document.getElementById('lightbox-stage');
+      var img = document.createElement('img');
+      img.id = 'lightbox-img';
+      img.alt = '';
+      img.className = 'max-h-full max-w-full select-none object-contain';
+      stage.insertBefore(img, stage.firstChild);
+      var counter = document.getElementById('lightbox-counter');
+      var prev = document.getElementById('lightbox-prev');
+      var next = document.getElementById('lightbox-next');
+      var sources = [];
+      var index = 0;
+
+      function show(i) {
+        index = (i + sources.length) % sources.length;
+        img.src = sources[index];
+        var many = sources.length > 1;
+        prev.hidden = next.hidden = counter.hidden = !many;
+        counter.textContent = (index + 1) + ' / ' + sources.length;
+      }
+
+      document.addEventListener('click', function (event) {
+        var target = event.target.closest('.js-lightbox-open');
+        if (!target) return;
+        var images = Array.prototype.slice.call(target.closest('.js-carousel-track').querySelectorAll('img'));
+        sources = images.map(function (item) { return item.currentSrc || item.src; });
+        show(images.indexOf(target));
+        box.showModal();
+      });
+
+      prev.addEventListener('click', function () { show(index - 1); });
+      next.addEventListener('click', function () { show(index + 1); });
+      document.getElementById('lightbox-close').addEventListener('click', function () { box.close(); });
+      // Клик по тёмному фону (не по фото и не по кнопкам) закрывает просмотр.
+      box.addEventListener('click', function (event) {
+        if (event.target === box || event.target === stage) box.close();
+      });
+      box.addEventListener('close', function () { img.removeAttribute('src'); });
+      box.addEventListener('keydown', function (event) {
+        if (sources.length < 2) return;
+        if (event.key === 'ArrowRight') show(index + 1);
+        if (event.key === 'ArrowLeft') show(index - 1);
+      });
+      // Свайп по фото на телефоне.
+      var startX = null;
+      box.addEventListener('touchstart', function (event) { startX = event.touches[0].clientX; }, { passive: true });
+      box.addEventListener('touchend', function (event) {
+        if (startX === null || sources.length < 2) return;
+        var dx = event.changedTouches[0].clientX - startX;
+        startX = null;
+        if (Math.abs(dx) > 50) show(index + (dx < 0 ? 1 : -1));
+      }, { passive: true });
+    })();
+  </script>
 </body>
 </html>
