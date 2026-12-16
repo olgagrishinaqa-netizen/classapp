@@ -1991,7 +1991,7 @@ def learn_review_page():
             subject=topic["subject"],
             topic_title=topic["title"],
             par=topic["par"],
-            rule=topic["rule"],
+            rule=topic["rule_text"],
             example=topic["example"],
             retry_url=url_for(
                 "main.learn_retry", subject_slug=topic["subject"], topic_slug=topic["slug"]

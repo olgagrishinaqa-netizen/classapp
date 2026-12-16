@@ -39,9 +39,12 @@
       feedback.className = 'quiz-feedback mt-3 ' + BAD;
       feedback.textContent = '';
       feedback.appendChild(el('p', 'font-bold', 'Подумай ещё раз. Вот правило:'));
-      feedback.appendChild(el('p', 'mt-2', box.dataset.rule));
+      var rule = el('p', 'mt-2', box.dataset.rule);
+      rule.style.whiteSpace = 'pre-line';  // абзацы и списки карточки правила (не зависит от Tailwind CDN)
+      feedback.appendChild(rule);
       if (box.dataset.example) {
         var example = el('p', 'mt-2');
+        example.style.whiteSpace = 'pre-line';
         example.appendChild(el('span', 'font-bold', 'Пример. '));
         example.appendChild(document.createTextNode(box.dataset.example));
         feedback.appendChild(example);

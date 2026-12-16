@@ -146,6 +146,227 @@ class TestCheckAnswers:
                 assert score == len(topic["questions"]), topic["slug"]
 
 
+class TestEnglishCourse:
+    """Курс английского по юнитам учебника (Unit 1–9) и секция «Повторение» со старыми темами."""
+
+    UNIT_SECTIONS = [
+        "Unit 1. School holidays: places to go",
+        "Unit 2. School holidays: things to do",
+        "Unit 3. Do you like TV?",
+        "Unit 4. Special days",
+        "Unit 5. Be healthy!",
+        "Unit 6. In the city",
+        "Unit 7. On the farm",
+        "Unit 8. Our wonderful world",
+        "Unit 9. Travelling",
+    ]
+    OLD_SLUGS = {"verb-to-be", "plural-nouns", "present-simple", "articles-there-is", "have-got-can"}
+
+    def unit_topics(self):
+        return [t for t in learning.CATALOG["english"]["topics"].values() if t["section"] in self.UNIT_SECTIONS]
+
+    def test_sections_follow_textbook_with_review_last(self):
+        titles = [s["title"] for s in learning.CATALOG["english"]["sections"]]
+        assert titles == [*self.UNIT_SECTIONS, "Повторение"]
+
+    OLD_QUESTIONS = {
+        "verb-to-be": [
+            "She ___ a pupil. (am / is / are)", "I ___ eleven years old. (am / is / are)",
+            "They ___ my friends. (am / is / are)", "My parents ___ at home.",
+            "___ you a pupil?", "Выберите верное отрицание: He ___ a teacher.",
+        ],
+        "plural-nouns": [
+            "Напишите множественное число слова: box", "Напишите множественное число слова: child",
+            "Напишите множественное число слова: city",
+            "Выберите правильное множественное число слова «foot»:",
+            "Выберите правильное множественное число слова «bus»:",
+            "Выберите правильное множественное число слова «man»:",
+        ],
+        "present-simple": [
+            "She ___ (go) to school every day. Напишите правильную форму.",
+            "My brother ___ (watch) TV in the evening. Напишите правильную форму.",
+            "___ he like pizza?", "He doesn't ___ milk.", "They ___ football on Sunday.",
+            "Выберите правильное предложение:",
+        ],
+        "articles-there-is": [
+            "___ apple", "___ book", "___ umbrella", "___ university",
+            "There ___ a book on the table.", "There ___ two cats in the room.",
+        ],
+        "have-got-can": [
+            "She ___ got a dog. (have / has)", "I ___ got a brother. (have / has)", "He ___ got a bike.",
+            "___ you swim?", "Birds ___ fly.", "Выберите правильное предложение:",
+        ],
+    }
+
+    def review_topics(self):
+        review = next(s for s in learning.CATALOG["english"]["sections"] if s["title"] == "Повторение")
+        return review["topics"]
+
+    def test_glossary_is_split_into_one_entry_per_line(self):
+        for topic in learning.CATALOG["english"]["topics"].values():
+            if "Мини-словарь" not in topic["rule"]:
+                continue
+            where = topic["slug"]
+            assert topic["glossary_title"].startswith("Мини-словарь"), where
+            assert "Мини-словарь" not in topic["rule_text"], where
+            assert len(topic["glossary"]) >= 2, where
+            for entry in topic["glossary"]:
+                assert entry and "•" not in entry and "\n" not in entry, (where, entry)
+            # тексты правила не потеряли ни слова: правило + словарь = исходная карточка
+            assert topic["rule_text"] and topic["rule_text"] in topic["rule"].replace(" • ", "\n• "), where
+
+    def test_split_rule_without_glossary_keeps_text(self):
+        assert learning.split_rule("Просто правило.\nЕщё строка. ") == ("Просто правило.\nЕщё строка.", "", [])
+        text, title, entries = learning.split_rule("Секрет.\nМини-словарь:\n• a [x] — а • b [y] — б\n• c — в")
+        assert (text, title, entries) == ("Секрет.", "Мини-словарь", ["a [x] — а", "b [y] — б", "c — в"])
+
+    def test_topic_page_shows_glossary_as_separate_list(self, student_client):
+        page = text(student_client.get("/learn/english/body-parts"))
+        assert "<li>head [hed] — голова</li>" in page and "<li>toe [təʊ] — палец ноги</li>" in page
+        assert "Мини-словарь</p>" in page
+
+    def test_course_ends_with_the_last_pearl(self):
+        finale = learning.get_topic("english", "last-pearl-finale")
+        assert finale["section"] == "Unit 9. Travelling" and finale["par"] == "9.5"
+        assert "последняя жемчужина" in finale["rule"] and "Future Simple" in finale["rule"]
+        sections = learning.CATALOG["english"]["sections"]
+        assert sections[-1]["title"] == "Повторение"
+        assert sections[-2]["topics"][-1]["slug"] == "last-pearl-finale"
+
+    def test_course_has_nine_units_with_forty_five_topics(self):
+        topics = learning.CATALOG["english"]["topics"]
+        assert len(self.unit_topics()) == 45
+        assert len(topics) == 45 + 5  # плюс пять старых тем в «Повторении»
+
+    def test_review_questions_keep_order_and_ids(self):
+        """Номера qN позиционные и хранятся в learning_answer: порядок старых заданий менять нельзя."""
+        for topic in self.review_topics():
+            texts = [q["text"] for q in topic["questions"]]
+            assert texts == self.OLD_QUESTIONS[topic["slug"]], topic["slug"]
+            assert [q["id"] for q in topic["questions"]] == [f"q{n}" for n in range(1, 7)]
+
+    def test_every_review_question_has_friendly_hint_and_new_context_retry(self):
+        for topic in self.review_topics():
+            for q in topic["questions"]:
+                where = (topic["slug"], q["id"])
+                assert len(q["hint"]) >= 40, where
+                retry = q["retry"]
+                assert retry["id"] == f"{q['id']}r", where
+                assert retry["text"].strip() != q["text"].strip(), where
+                if "options" in retry:
+                    assert len(set(retry["options"])) == len(retry["options"]), where
+                    assert 0 <= retry["answer"] < len(retry["options"]), where
+                else:
+                    assert retry["answers"], where
+                right = str(retry["answer"]) if "options" in retry else retry["answers"][0]
+                assert learning.check_retry(topic, q["id"], right) is True, where
+
+    def test_five_topics_per_unit_in_order(self):
+        sections = {s["title"]: s for s in learning.CATALOG["english"]["sections"]}
+        for title, prefix in zip(self.UNIT_SECTIONS, ("1.", "2.", "3.", "4.", "5.", "6.", "7.", "8.", "9.")):
+            pars = [t["par"] for t in sections[title]["topics"]]
+            assert pars == [f"{prefix}{n}" for n in range(1, 6)]
+
+    def test_old_topics_keep_their_slugs_in_review(self):
+        review = next(s for s in learning.CATALOG["english"]["sections"] if s["title"] == "Повторение")
+        assert {t["slug"] for t in review["topics"]} == self.OLD_SLUGS
+
+    def test_each_unit_topic_has_card_example_and_twelve_questions(self):
+        for topic in self.unit_topics():
+            assert len(topic["questions"]) == 12, topic["slug"]
+            assert "Грамматический секрет" in topic["rule"], topic["slug"]
+            assert topic["example"].count("\n") >= 2, topic["slug"]
+            assert topic["par"] and topic["title"].strip()
+
+    def test_every_unit_question_has_hint_and_distinct_retry(self):
+        for topic in self.unit_topics():
+            for q in topic["questions"]:
+                where = (topic["slug"], q["id"])
+                assert len(q["hint"]) >= 25, where
+                retry = q["retry"]
+                assert retry["id"] == f"{q['id']}r", where
+                assert retry["text"].strip() != q["text"].strip(), where
+                assert ("options" in retry) == ("options" in q), where
+                if "options" in retry:
+                    assert len(set(retry["options"])) == len(retry["options"]), where
+                    assert 0 <= retry["answer"] < len(retry["options"]), where
+                else:
+                    assert retry["answers"], where
+
+    def test_choice_questions_have_three_or_two_options_and_varied_positions(self):
+        positions = set()
+        for topic in self.unit_topics():
+            for q in topic["questions"]:
+                if "options" in q:
+                    assert 2 <= len(q["options"]) <= 4, (topic["slug"], q["id"])
+                    positions.add(q["answer"])
+        assert positions >= {0, 1, 2}
+
+    def test_units_two_to_four_repeat_earlier_material(self):
+        later = [t for t in self.unit_topics() if t["section"] != self.UNIT_SECTIONS[0]]
+        assert len(later) == 40
+        for topic in later:
+            repeats = [q for q in topic["questions"] if q["text"].startswith("Повторение (")]
+            assert 1 <= len(repeats) <= 2, topic["slug"]
+
+    def test_monsters_diary_appears_in_every_unit_topic(self):
+        for topic in self.unit_topics():
+            assert any("Rotty и Moldy" in q["text"] for q in topic["questions"]), topic["slug"]
+
+    def test_every_retry_answer_is_accepted_by_check_retry(self):
+        for topic in self.unit_topics():
+            for q in topic["questions"]:
+                retry = q["retry"]
+                right = str(retry["answer"]) if "options" in retry else retry["answers"][0]
+                assert learning.check_retry(topic, q["id"], right) is True, (topic["slug"], q["id"])
+
+    def test_wrong_choice_is_rejected_in_every_choice_question(self):
+        for topic in self.unit_topics():
+            for q in topic["questions"]:
+                if "options" in q:
+                    wrong = str((q["answer"] + 1) % len(q["options"]))
+                    assert not learning.check_one(q, wrong)["correct"], (topic["slug"], q["id"])
+
+    @pytest.mark.parametrize(
+        "slug, answer",
+        [
+            ("past-simple-did", "didn't play"),
+            ("past-simple-did", "didn’t play"),  # типографский апостроф с телефона
+            ("past-simple-did", "Did not play"),
+            ("past-simple-did", "  DIDN'T   PLAY "),
+        ],
+    )
+    def test_negative_forms_are_accepted(self, slug, answer):
+        topic = learning.get_topic("english", slug)
+        question = next(q for q in topic["questions"] if q["text"].startswith("Liz played tennis"))
+        assert learning.check_one(question, answer)["correct"]
+
+    @pytest.mark.parametrize("answer", ["Where did you go", "Where did you go?", "where DID you go?"])
+    def test_question_with_and_without_question_mark(self, answer):
+        topic = learning.get_topic("english", "past-simple-did")
+        question = next(q for q in topic["questions"] if q["text"].startswith("Составьте вопрос"))
+        assert learning.check_one(question, answer)["correct"]
+
+    def test_wrong_typed_sentence_is_rejected_with_hint(self):
+        topic = learning.get_topic("english", "past-simple-did")
+        question = next(q for q in topic["questions"] if q["text"].startswith("Дневник"))
+        result = learning.check_one(question, "Yesterday we didn't found the pearl.")
+        assert not result["correct"] and result["hint"] and "retry" in result
+
+    def test_rule_card_paragraphs_are_rendered(self, student_client):
+        page = text(student_client.get("/learn/english/past-simple-did"))
+        assert "white-space: pre-line" in page
+        assert "Did — как магнит" in page
+        assert "Unit 2. School holidays: things to do" in page
+        # правильные ответы и подсказки в страницу не попадают
+        for q in learning.get_topic("english", "past-simple-did")["questions"]:
+            assert q["hint"] not in page
+
+    def test_subject_page_groups_by_unit(self, student_client):
+        page = text(student_client.get("/learn/english"))
+        assert page.index("Unit 1.") < page.index("Unit 2.") < page.index("Повторение")
+
+
 class TestAccess:
     @pytest.mark.parametrize("path", ["/learn", "/learn/math", "/learn/math/order-of-operations"])
     def test_anonymous_redirected_to_login(self, client, path):

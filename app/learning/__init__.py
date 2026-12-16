@@ -10,10 +10,28 @@ english.py). Здесь — загрузка каталога и проверк�
 аналогичное задание `retry` для второй попытки после ошибки.
 """
 
+import re
+
 from . import belarusian, english, math, russian
 
 _MODULES = (russian, belarusian, math, english)
 DEFAULT_SECTION = "Темы"
+
+
+_GLOSSARY_MARK = re.compile(r"Мини-словарь[^:\n]*:")
+
+
+def split_rule(rule):
+    """Делит карточку правила на текст, заголовок мини-словаря и его строки.
+
+    Слова словаря после маркера «Мини-словарь:» (разделители « • » или переносы строк) выводятся
+    отдельным блоком «одно слово — одна строка». Правило без словаря возвращается как есть."""
+    text = rule.replace(" • ", "\n• ")
+    mark = _GLOSSARY_MARK.search(text)
+    if not mark:
+        return rule.strip(), "", []
+    entries = [line.strip().lstrip("•").strip() for line in text[mark.end():].split("\n")]
+    return text[: mark.start()].strip(), mark.group(0).rstrip(":"), [e for e in entries if e]
 
 
 def _build_catalog():
@@ -28,6 +46,7 @@ def _build_catalog():
             topic.setdefault("section", DEFAULT_SECTION)
             topic.setdefault("par", "")
             topic.setdefault("example", "")
+            topic["rule_text"], topic["glossary_title"], topic["glossary"] = split_rule(topic["rule"])
             topic["questions"] = [
                 {**question, "id": f"q{number}"}
                 for number, question in enumerate(topic_data["questions"], start=1)
