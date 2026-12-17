@@ -304,6 +304,12 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
+      # Раз в сутки сбрасываем кэш слоя «apt-get upgrade» в Dockerfile: иначе Trivy блокирует CI
+      # на свежих CVE Debian, хотя исправленные пакеты уже вышли (слой берётся из кэша GHA).
+      - name: Date for the apt refresh layer
+        id: apt_refresh
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
       - name: Build image (once)
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
@@ -311,6 +317,7 @@ jobs:
           load: true
           push: false
           tags: classapp:ci
+          build-args: APT_REFRESH=${{ steps.apt_refresh.outputs.date }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

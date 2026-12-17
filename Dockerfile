@@ -5,7 +5,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 # Базовый образ обновляется реже, чем выходят исправления Debian: подтягиваем security-обновления
 # системных пакетов (иначе Trivy блокирует CI на свежих CVE в libpam, zlib и др.).
-RUN apt-get update \
+# APT_REFRESH меняется раз в сутки (CI передаёт дату) и сбрасывает кэш сборки только с этого слоя:
+# без него слой с apt-get upgrade продолжает браться из кэша GitHub Actions и не видит новых исправлений.
+ARG APT_REFRESH=manual
+RUN echo "apt refresh: ${APT_REFRESH}" \
+    && apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
