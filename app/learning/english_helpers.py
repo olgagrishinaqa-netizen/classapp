@@ -10,7 +10,8 @@ def _shuffled(text, options, answer):
     """Детерминированно перемешивает варианты (чтобы верный не всегда стоял первым). Порядок
     зависит только от текста задания, поэтому одинаков при каждом запуске."""
     order = list(range(len(options)))
-    random.Random(zlib.crc32(text.encode("utf-8"))).shuffle(order)
+    # не криптография: нужен лишь повторяемый порядок вариантов, зависящий от текста задания
+    random.Random(zlib.crc32(text.encode("utf-8"))).shuffle(order)  # nosec B311
     return [options[i] for i in order], order.index(answer)
 
 

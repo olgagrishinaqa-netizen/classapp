@@ -152,7 +152,9 @@ class TestEnglishCourseInBrowser:
         topic = learning.get_topic("english", slug)
 
         student_page.goto(f"/learn/english/{slug}")
-        expect(student_page.locator("fieldset.quiz-question")).to_have_count(len(topic["questions"]))
+        expect(student_page.locator("fieldset.quiz-question")).to_have_count(
+            len(topic["questions"])
+        )
 
         # карточка правила: абзацы и списки сохраняются (pre-line), текст не обрезан
         student_page.locator("details summary").first.click()
@@ -187,7 +189,9 @@ class TestEnglishCourseInBrowser:
         feedback = box.locator(".quiz-feedback")
         expect(feedback).to_contain_text("Вот правило:")
         expect(feedback).to_contain_text("Did — как магнит")
-        expect(feedback).not_to_contain_text("Мини-словарь")  # в подсказке только правило, без словаря
+        expect(feedback).not_to_contain_text(
+            "Мини-словарь"
+        )  # в подсказке только правило, без словаря
         expect(feedback).to_contain_text("Почему так:")
         expect(feedback).to_contain_text("Попробуй похожее задание:")
         paragraphs = feedback.locator("p[style*=pre-line]")

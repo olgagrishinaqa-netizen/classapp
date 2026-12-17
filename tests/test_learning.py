@@ -160,10 +160,20 @@ class TestEnglishCourse:
         "Unit 8. Our wonderful world",
         "Unit 9. Travelling",
     ]
-    OLD_SLUGS = {"verb-to-be", "plural-nouns", "present-simple", "articles-there-is", "have-got-can"}
+    OLD_SLUGS = {
+        "verb-to-be",
+        "plural-nouns",
+        "present-simple",
+        "articles-there-is",
+        "have-got-can",
+    }
 
     def unit_topics(self):
-        return [t for t in learning.CATALOG["english"]["topics"].values() if t["section"] in self.UNIT_SECTIONS]
+        return [
+            t
+            for t in learning.CATALOG["english"]["topics"].values()
+            if t["section"] in self.UNIT_SECTIONS
+        ]
 
     def test_sections_follow_textbook_with_review_last(self):
         titles = [s["title"] for s in learning.CATALOG["english"]["sections"]]
@@ -171,12 +181,16 @@ class TestEnglishCourse:
 
     OLD_QUESTIONS = {
         "verb-to-be": [
-            "She ___ a pupil. (am / is / are)", "I ___ eleven years old. (am / is / are)",
-            "They ___ my friends. (am / is / are)", "My parents ___ at home.",
-            "___ you a pupil?", "Выберите верное отрицание: He ___ a teacher.",
+            "She ___ a pupil. (am / is / are)",
+            "I ___ eleven years old. (am / is / are)",
+            "They ___ my friends. (am / is / are)",
+            "My parents ___ at home.",
+            "___ you a pupil?",
+            "Выберите верное отрицание: He ___ a teacher.",
         ],
         "plural-nouns": [
-            "Напишите множественное число слова: box", "Напишите множественное число слова: child",
+            "Напишите множественное число слова: box",
+            "Напишите множественное число слова: child",
             "Напишите множественное число слова: city",
             "Выберите правильное множественное число слова «foot»:",
             "Выберите правильное множественное число слова «bus»:",
@@ -185,21 +199,33 @@ class TestEnglishCourse:
         "present-simple": [
             "She ___ (go) to school every day. Напишите правильную форму.",
             "My brother ___ (watch) TV in the evening. Напишите правильную форму.",
-            "___ he like pizza?", "He doesn't ___ milk.", "They ___ football on Sunday.",
+            "___ he like pizza?",
+            "He doesn't ___ milk.",
+            "They ___ football on Sunday.",
             "Выберите правильное предложение:",
         ],
         "articles-there-is": [
-            "___ apple", "___ book", "___ umbrella", "___ university",
-            "There ___ a book on the table.", "There ___ two cats in the room.",
+            "___ apple",
+            "___ book",
+            "___ umbrella",
+            "___ university",
+            "There ___ a book on the table.",
+            "There ___ two cats in the room.",
         ],
         "have-got-can": [
-            "She ___ got a dog. (have / has)", "I ___ got a brother. (have / has)", "He ___ got a bike.",
-            "___ you swim?", "Birds ___ fly.", "Выберите правильное предложение:",
+            "She ___ got a dog. (have / has)",
+            "I ___ got a brother. (have / has)",
+            "He ___ got a bike.",
+            "___ you swim?",
+            "Birds ___ fly.",
+            "Выберите правильное предложение:",
         ],
     }
 
     def review_topics(self):
-        review = next(s for s in learning.CATALOG["english"]["sections"] if s["title"] == "Повторение")
+        review = next(
+            s for s in learning.CATALOG["english"]["sections"] if s["title"] == "Повторение"
+        )
         return review["topics"]
 
     def test_glossary_is_split_into_one_entry_per_line(self):
@@ -213,12 +239,24 @@ class TestEnglishCourse:
             for entry in topic["glossary"]:
                 assert entry and "•" not in entry and "\n" not in entry, (where, entry)
             # тексты правила не потеряли ни слова: правило + словарь = исходная карточка
-            assert topic["rule_text"] and topic["rule_text"] in topic["rule"].replace(" • ", "\n• "), where
+            assert topic["rule_text"] and topic["rule_text"] in topic["rule"].replace(
+                " • ", "\n• "
+            ), where
 
     def test_split_rule_without_glossary_keeps_text(self):
-        assert learning.split_rule("Просто правило.\nЕщё строка. ") == ("Просто правило.\nЕщё строка.", "", [])
-        text, title, entries = learning.split_rule("Секрет.\nМини-словарь:\n• a [x] — а • b [y] — б\n• c — в")
-        assert (text, title, entries) == ("Секрет.", "Мини-словарь", ["a [x] — а", "b [y] — б", "c — в"])
+        assert learning.split_rule("Просто правило.\nЕщё строка. ") == (
+            "Просто правило.\nЕщё строка.",
+            "",
+            [],
+        )
+        text, title, entries = learning.split_rule(
+            "Секрет.\nМини-словарь:\n• a [x] — а • b [y] — б\n• c — в"
+        )
+        assert (text, title, entries) == (
+            "Секрет.",
+            "Мини-словарь",
+            ["a [x] — а", "b [y] — б", "c — в"],
+        )
 
     def test_topic_page_shows_glossary_as_separate_list(self, student_client):
         page = text(student_client.get("/learn/english/body-parts"))
@@ -263,12 +301,16 @@ class TestEnglishCourse:
 
     def test_five_topics_per_unit_in_order(self):
         sections = {s["title"]: s for s in learning.CATALOG["english"]["sections"]}
-        for title, prefix in zip(self.UNIT_SECTIONS, ("1.", "2.", "3.", "4.", "5.", "6.", "7.", "8.", "9.")):
+        for title, prefix in zip(
+            self.UNIT_SECTIONS, ("1.", "2.", "3.", "4.", "5.", "6.", "7.", "8.", "9.")
+        ):
             pars = [t["par"] for t in sections[title]["topics"]]
             assert pars == [f"{prefix}{n}" for n in range(1, 6)]
 
     def test_old_topics_keep_their_slugs_in_review(self):
-        review = next(s for s in learning.CATALOG["english"]["sections"] if s["title"] == "Повторение")
+        review = next(
+            s for s in learning.CATALOG["english"]["sections"] if s["title"] == "Повторение"
+        )
         assert {t["slug"] for t in review["topics"]} == self.OLD_SLUGS
 
     def test_each_unit_topic_has_card_example_and_twelve_questions(self):
@@ -341,7 +383,9 @@ class TestEnglishCourse:
         question = next(q for q in topic["questions"] if q["text"].startswith("Liz played tennis"))
         assert learning.check_one(question, answer)["correct"]
 
-    @pytest.mark.parametrize("answer", ["Where did you go", "Where did you go?", "where DID you go?"])
+    @pytest.mark.parametrize(
+        "answer", ["Where did you go", "Where did you go?", "where DID you go?"]
+    )
     def test_question_with_and_without_question_mark(self, answer):
         topic = learning.get_topic("english", "past-simple-did")
         question = next(q for q in topic["questions"] if q["text"].startswith("Составьте вопрос"))
