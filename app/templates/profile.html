@@ -68,5 +68,14 @@
 <a href="{{ url_for('main.news_page') }}" class="btn-ghost mt-5 w-full justify-between px-5">Лента событий <span>→</span></a>
 {% if current_user.is_admin %}<a href="{{ url_for('main.users_page') }}" class="btn-ghost mt-3 w-full justify-between px-5">Пользователи <span>→</span></a>{% endif %}
 {% if current_user.is_admin %}<a href="{{ url_for('main.admin_students_page') }}" class="btn-ghost mt-3 w-full justify-between px-5">Состав класса <span>→</span></a>{% endif %}
-<form action="{{ url_for('main.logout_page') }}" method="post" class="mt-6"><button class="btn-danger w-full">Выйти из аккаунта</button></form>
+<form id="logout-form" action="{{ url_for('main.logout_page') }}" method="post" class="mt-6"><button class="btn-danger w-full">Выйти из аккаунта</button></form>
+<script>
+  // При выходе стираем черновики ответов учёбы: на общем компьютере их не должен увидеть другой ученик.
+  document.getElementById('logout-form').addEventListener('submit', function () {
+    try {
+      Object.keys(localStorage).filter(function (k) { return k.indexOf('learn-draft:') === 0; })
+        .forEach(function (k) { localStorage.removeItem(k); });
+    } catch (e) { /* хранилище недоступно: нечего чистить */ }
+  });
+</script>
 {% endblock %}

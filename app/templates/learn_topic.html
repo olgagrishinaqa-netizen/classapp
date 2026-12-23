@@ -22,7 +22,7 @@
 </details>
 
 {% from "_quiz.html" import question_box %}
-<form id="quiz-form" class="space-y-4" data-check-url="{{ url_for('main.learn_check', subject_slug=subject.slug, topic_slug=topic.slug) }}" data-csrf="{{ csrf_token_value }}" novalidate>
+<form id="quiz-form" class="space-y-4" data-check-url="{{ url_for('main.learn_check', subject_slug=subject.slug, topic_slug=topic.slug) }}" data-csrf="{{ csrf_token_value }}" data-draft-key="learn-draft:{{ user.id }}:{{ subject.slug }}:{{ topic.slug }}" novalidate>
   {% for question in questions %}
     {{ question_box(question, loop.index, topic.rule_text, topic.example, retry_url) }}
   {% endfor %}

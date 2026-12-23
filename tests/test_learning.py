@@ -406,6 +406,15 @@ class TestEnglishCourse:
         for q in learning.get_topic("english", "past-simple-did")["questions"]:
             assert q["hint"] not in page
 
+    def test_topic_form_has_per_user_draft_key(self, student_client):
+        page = text(student_client.get("/learn/english/verb-to-be"))
+        key = f'data-draft-key="learn-draft:{student_client.user.id}:english:verb-to-be"'
+        assert key in page
+        assert "localStorage" in page  # скрипт автосохранения подключён
+
+    def test_review_form_has_no_draft_key(self, student_client):
+        assert "data-draft-key" not in text(student_client.get("/learn/review"))
+
     def test_subject_page_groups_by_unit(self, student_client):
         page = text(student_client.get("/learn/english"))
         assert page.index("Unit 1.") < page.index("Unit 2.") < page.index("Повторение")

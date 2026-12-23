@@ -224,3 +224,57 @@ class TestEnglishCourseInBrowser:
         field.fill("Moldy didn’t eat the cake.")  # типографский апостроф с телефона
         feedback.get_by_role("button", name="Проверить").click()
         expect(feedback).to_contain_text("Верно! Теперь вернись к заданию выше")
+
+
+class TestAnswerDraft:
+    """Черновик ответов: не теряется при перезагрузке и закрытии вкладки."""
+
+    def test_answers_survive_reload(self, student_page):
+        student_page.goto("/learn/english/verb-to-be")
+        student_page.locator("[data-question=q1] input[type=text]").fill("is")
+        student_page.locator("[data-question=q2] input[type=text]").fill("am")
+        student_page.locator("[data-question=q4]").locator("input[type=radio]").nth(1).check()
+
+        student_page.reload()
+
+        expect(student_page.locator("[data-question=q1] input[type=text]")).to_have_value("is")
+        expect(student_page.locator("[data-question=q2] input[type=text]")).to_have_value("am")
+        expect(student_page.locator("[data-question=q3] input[type=text]")).to_have_value("")
+        expect(student_page.locator("[data-question=q4] input[type=radio]").nth(1)).to_be_checked()
+        expect(student_page.locator("#quiz-summary")).to_contain_text("вернули твои ответы (3)")
+
+    def test_draft_is_per_topic(self, student_page):
+        student_page.goto("/learn/english/verb-to-be")
+        student_page.locator("[data-question=q1] input[type=text]").fill("is")
+        student_page.goto("/learn/english/plural-nouns")
+        expect(student_page.locator("#quiz-summary")).to_be_hidden()
+        expect(student_page.locator("[data-question=q1] input[type=text]")).to_have_value("")
+
+    def test_draft_kept_after_mistakes_and_cleared_after_perfect_run(self, student_page):
+        from app import learning
+
+        topic = learning.get_topic("english", "verb-to-be")
+        student_page.goto("/learn/english/verb-to-be")
+        student_page.locator("[data-question=q1] input[type=text]").fill("are")  # неверно
+        student_page.locator("#quiz-submit").click()
+        expect(student_page.locator("#quiz-summary")).to_contain_text("Результат:")
+        student_page.reload()
+        expect(student_page.locator("[data-question=q1] input[type=text]")).to_have_value("are")
+
+        _answer_correctly(student_page, topic)
+        student_page.locator("#quiz-submit").click()
+        expect(student_page.locator("#quiz-summary")).to_contain_text("Отлично!")
+        student_page.reload()
+        expect(student_page.locator("[data-question=q1] input[type=text]")).to_have_value("")
+        expect(student_page.locator("#quiz-summary")).to_be_hidden()
+
+    def test_logout_clears_drafts(self, student_page):
+        student_page.goto("/learn/english/verb-to-be")
+        student_page.locator("[data-question=q1] input[type=text]").fill("is")
+        student_page.goto("/profile")
+        student_page.get_by_role("button", name="Выйти из аккаунта").click()
+        student_page.wait_for_url("**/login")
+        keys = student_page.evaluate(
+            "Object.keys(localStorage).filter(k => k.startsWith('learn-draft:'))"
+        )
+        assert keys == []
